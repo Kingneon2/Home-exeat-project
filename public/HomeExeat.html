@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home Exeat Application | Trinity University</title>
+    <link rel="stylesheet" href="HomeExeatt.css">
+    <style>
+        .userbar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:18px; font-size:14px; color:var(--green); }
+        .userbar button.logout { width:auto; min-height:0; margin:0; padding:7px 14px; font-size:13px; }
+        input[readonly] { background:#eef3ef; color:#4a5a50; }
+        .mine { margin-top:28px; padding:20px; border-radius:9px; background:var(--surface); }
+        .mine h3 { margin-top:0; }
+        .mine table { width:100%; border-collapse:collapse; font-size:13px; }
+        .mine th, .mine td { padding:8px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+        .mine .Pending { color:#a15c00; font-weight:700; } .mine .Approved { color:var(--green); font-weight:700; } .mine .Rejected { color:#9b1c1c; font-weight:700; }
+        .mine .scroll { overflow-x:auto; }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        
+        <div class="userbar">
+            <span>Logged in as <strong id="who"></strong></span>
+            <button type="button" class="logout" onclick="logout()">Log out</button>
+        </div>
+
+        <header>
+            <h1>TRINITY UNIVERSITY</h1>
+            <p>Student Affairs & Hall Administration</p>
+            <h2>HOME / DAY EXEAT APPLICATION</h2>
+            <p class="subtitle">Official Student Exeat Request Form</p>
+        </header>
+
+        <form id="exeatForm">
+
+            <h3>Student Information</h3>
+
+            <label>Full Name</label>
+            <input type="text" id="name" placeholder="Enter your full name" required readonly>
+
+            <label>Course of Study</label>
+            <input type="text" id="course" placeholder="e.g. Information Technology" required>
+
+            <label>Matriculation Number</label>
+            <input type="text" id="matric" placeholder="Enter your matric number" required readonly>
+
+            <label>Your Email Address (for status updates)</label>
+            <input type="email" id="email" placeholder="Enter your email address">
+
+            <label>Parent/Guardian Phone Number</label>
+            <input type="tel" id="phone" placeholder="Enter original parent phone number" required>
+
+            <label>Room Number</label>
+            <input type="text" id="room" placeholder="Enter your room number" required>
+
+
+            <h3>Exeat Details</h3>
+
+            <label>Type of Exeat</label>
+            <select id="type" required>
+                <option value="">Select Exeat Type</option>
+                <option>Home Exeat</option>
+                <option>Day Exeat</option>
+            </select>
+
+            <label>Purpose of Application</label>
+            <select id="purpose" required>
+                <option value="">Select Purpose</option>
+                <option>Family Function</option>
+                <option>Examination</option>
+                <option>Health Grounds</option>
+                <option>Visa Interview</option>
+                <option>Other</option>
+            </select>
+
+            <label>Additional Explanation</label>
+            <textarea id="explanation" placeholder="Explain the purpose of your application"></textarea>
+
+            <label>Expected Date of Exit</label>
+            <input type="date" id="exitDate" required>
+
+            <label>Expected Returning Date</label>
+            <input type="date" id="returnDate" required>
+
+
+            <div class="notice">
+                <h3>Important Information</h3>
+
+                <ul>
+                    <li>Applications must be received at least 48 hours before departure.</li>
+                    <li>Regularly check your email for updates.</li>
+                    <li>Final approval must be obtained from the Hall Warden.</li>
+                    <li>Violators may be denied subsequent exeat applications.</li>
+                    <li>Parents/Guardians must call the Hall Warden before the 24-hour period expires.</li>
+                </ul>
+            </div>
+
+            <button type="button" id="submitBtn" onclick="sendApplication()">
+                Submit Application
+            </button>
+
+        </form>
+
+
+        <div class="mine">
+            <h3>My Applications</h3>
+            <div class="scroll"><table>
+                <thead><tr><th>Ref</th><th>Type</th><th>Dates</th><th>Status</th></tr></thead>
+                <tbody id="myRows"><tr><td colspan="4">Loading...</td></tr></tbody>
+            </table></div>
+        </div>
+
+        <div class="contact">
+            <h3>Hall Warden Contact</h3>
+            <p><strong>Name:</strong> Mr. Musa</p>
+            <p><strong>Phone:</strong> +234 806 242 0783</p>
+
+            <p><strong>Approved Email Address:</strong></p>
+            <p>danielhall@trinityuniversity.edu.ng</p>
+        </div>
+
+        <footer>
+            <p>&copy; 2026 Trinity University. All Rights Reserved.</p>
+        </footer>
+
+    </div>
+
+    <script>
+
+        const ids = ["name", "course", "matric", "email", "phone", "room", "type",
+                     "purpose", "explanation", "exitDate", "returnDate"];
+
+        // exit date can't be earlier than 2 days from today (48-hour rule)
+        const minExit = new Date();
+        minExit.setDate(minExit.getDate() + 2);
+        document.getElementById("exitDate").min = minExit.toISOString().split("T")[0];
+
+        const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+        async function logout() {
+            await fetch("/api/logout", { method: "POST" });
+            window.location.href = "/";
+        }
+
+        async function loadMine() {
+            const res = await fetch("/api/exeat/status");
+            if (res.status === 401) { window.location.href = "/"; return; }
+            const rows = await res.json();
+            document.getElementById("myRows").innerHTML = rows.length ? rows.map(a => `
+                <tr><td>${esc(a.reference)}</td><td>${esc(a.exeat_type)}<br>${esc(a.purpose)}</td>
+                <td>${esc(a.exit_date)} to ${esc(a.return_date)}</td>
+                <td class="${esc(a.status)}">${esc(a.status)}<br><small>${esc(a.warden_note)}</small></td></tr>`).join("")
+                : '<tr><td colspan="4">No applications yet.</td></tr>';
+        }
+
+        (async () => {
+            const res = await fetch("/api/me");
+            if (!res.ok) { window.location.href = "/"; return; }
+            const me = await res.json();
+            document.getElementById("who").textContent = me.name;
+            document.getElementById("name").value = me.name;
+            document.getElementById("matric").value = me.matric;
+            loadMine();
+        })();
+
+        async function sendApplication() {
+
+            const data = {};
+            ids.forEach(id => data[id] = document.getElementById(id).value.trim());
+
+            if (!data.name || !data.course || !data.matric || !data.phone || !data.room ||
+                !data.type || !data.purpose || !data.exitDate || !data.returnDate) {
+                alert("Please complete all required fields.");
+                return;
+            }
+
+            if (new Date(data.returnDate) < new Date(data.exitDate)) {
+                alert("Returning date cannot be earlier than exit date.");
+                return;
+            }
+
+            const btn = document.getElementById("submitBtn");
+            btn.disabled = true;
+            btn.textContent = "Submitting...";
+
+            try {
+                const res = await fetch("/api/exeat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+
+                if (res.ok) {
+                    alert("Application submitted successfully!\nYour reference number is " +
+                          result.reference + ".");
+                    document.getElementById("exeatForm").reset();
+                    document.getElementById("name").value = document.getElementById("who").textContent;
+                    const m = await (await fetch("/api/me")).json();
+                    document.getElementById("matric").value = m.matric;
+                    loadMine();
+                } else if (result.fields) {
+                    alert(Object.values(result.fields).join("\n"));
+                } else {
+                    if (res.status === 401) { window.location.href = "/"; return; }
+                    alert(result.error || "Something went wrong. Please try again.");
+                }
+            } catch (err) {
+                alert("Could not reach the server. Please try again.");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Submit Application";
+            }
+        }
+
+    </script>
+
+</body>
+</html>
