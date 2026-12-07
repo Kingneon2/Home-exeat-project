@@ -80,3 +80,28 @@ async function doLogin(e) {
   err.style.display = "none";
   btn.disabled = true;
   const label = btn.textContent;
+  btn.textContent = "Logging in...";
+  try {
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        role,
+        username: document.getElementById("username").value,
+        password: document.getElementById("password").value
+      })
+    });
+    const data = await res.json();
+    if (res.ok) { window.location.href = data.redirect; return false; }
+    err.textContent = data.error || "Login failed.";
+  } catch (x) {
+    err.textContent = "Could not reach the server. Please try again.";
+  }
+  err.style.display = "block";
+  btn.disabled = false;
+  btn.textContent = label;
+  return false;
+}
+</script>
+</body>
+</html>
