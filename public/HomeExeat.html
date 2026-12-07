@@ -8,7 +8,6 @@
     <style>
         .userbar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:18px; font-size:14px; color:var(--green); }
         .userbar button.logout { width:auto; min-height:0; margin:0; padding:7px 14px; font-size:13px; }
-        input[readonly] { background:#eef3ef; color:#4a5a50; }
         .mine { margin-top:28px; padding:20px; border-radius:9px; background:var(--surface); }
         .mine h3 { margin-top:0; }
         .mine table { width:100%; border-collapse:collapse; font-size:13px; }
@@ -39,13 +38,13 @@
             <h3>Student Information</h3>
 
             <label>Full Name</label>
-            <input type="text" id="name" placeholder="Enter your full name" required readonly>
+            <input type="text" id="name" placeholder="Enter your full name" required>
 
             <label>Course of Study</label>
             <input type="text" id="course" placeholder="e.g. Information Technology" required>
 
             <label>Matriculation Number</label>
-            <input type="text" id="matric" placeholder="Enter your matric number" required readonly>
+            <input type="text" id="matric" placeholder="Enter your matric number" required onchange="loadMine()">
 
             <label>Your Email Address (for status updates)</label>
             <input type="email" id="email" placeholder="Enter your email address">
@@ -146,7 +145,8 @@
         }
 
         async function loadMine() {
-            const res = await fetch("/api/exeat/status");
+            const m = document.getElementById("matric").value.trim();
+            const res = await fetch("/api/exeat/status?matric=" + encodeURIComponent(m));
             if (res.status === 401) { window.location.href = "/"; return; }
             const rows = await res.json();
             document.getElementById("myRows").innerHTML = rows.length ? rows.map(a => `
@@ -198,9 +198,8 @@
                     alert("Application submitted successfully!\nYour reference number is " +
                           result.reference + ".");
                     document.getElementById("exeatForm").reset();
-                    document.getElementById("name").value = document.getElementById("who").textContent;
-                    const m = await (await fetch("/api/me")).json();
-                    document.getElementById("matric").value = m.matric;
+                    document.getElementById("name").value = data.name;
+                    document.getElementById("matric").value = data.matric;
                     loadMine();
                 } else if (result.fields) {
                     alert(Object.values(result.fields).join("\n"));
