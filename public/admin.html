@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hall Warden Dashboard | Trinity University</title>
+<link rel="stylesheet" href="HomeExeatt.css">
+<style>
+  .container { width: min(100%, 1000px); }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); font-size: 13px; }
+  th, td { padding: 9px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { color: var(--green); }
+  .table-wrap { overflow-x: auto; margin-top: 20px; }
+  td button { width: auto; min-height: 0; margin: 2px 2px 0 0; padding: 6px 10px; font-size: 12px; }
+  .reject { background: #9b1c1c; }
+  .Pending { color: #a15c00; font-weight: 700; }
+  .Approved { color: var(--green); font-weight: 700; }
+  .Rejected { color: #9b1c1c; font-weight: 700; }
+  .bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-size:14px; color:var(--green); }
+  .bar button.logout { width:auto; min-height:0; margin:0; padding:7px 14px; font-size:13px; }
+  .row { display: flex; gap: 10px; } .row > * { flex: 1; } .row button { margin-top: 0; flex: 0 0 140px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>TRINITY UNIVERSITY</h1>
+    <h2>HALL WARDEN DASHBOARD</h2>
+  </header>
+
+  <div class="bar">
+    <span>Logged in as <strong>Admin</strong></span>
+    <button type="button" class="logout" onclick="logout()">Log out</button>
+  </div>
+
+  <label>Filter submitted exeat applications</label>
+  <div class="row">
+    <select id="filter" onchange="load()"><option value="">All</option><option>Pending</option><option>Approved</option><option>Rejected</option></select>
+    <button type="button" onclick="load()">Refresh</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ref</th><th>Student</th><th>Details</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const headers = () => ({ "Content-Type": "application/json" });
+
+async function logout() {
+  await fetch("/api/logout", { method: "POST" });
+  window.location.href = "/";
+}
+
+async function load() {
+  const f = document.getElementById("filter").value;
+  const res = await fetch("/api/admin/exeat" + (f ? "?status=" + f : ""), { headers: headers() });
+  if (res.status === 401) { window.location.href = "/"; return; }
+  if (!res.ok) { alert("Error loading."); return; }
+  const data = await res.json();
+  document.getElementById("rows").innerHTML = data.length ? data.map(a => `
+    <tr>
+      <td>${esc(a.reference)}</td>
+      <td>${esc(a.full_name)}<br>${esc(a.matric)}<br>Room ${esc(a.room)}<br>${esc(a.course)}</td>
+      <td>${esc(a.exeat_type)} - ${esc(a.purpose)}<br>${esc(a.explanation)}<br>Guardian: ${esc(a.phone)}</td>
+      <td>${esc(a.exit_date)} to ${esc(a.return_date)}</td>
+      <td class="${esc(a.status)}">${esc(a.status)}<br><small>${esc(a.warden_note)}</small></td>
+      <td>
+        <button onclick="setStatus(${a.id},'Approved')">Approve</button>
+        <button class="reject" onclick="setStatus(${a.id},'Rejected')">Reject</button>
+      </td>
+    </tr>`).join("") : '<tr><td colspan="6">No applications.</td></tr>';
+}
+
+async function setStatus(id, status) {
+  const note = prompt(`Optional note to student for ${status.toLowerCase()}:`) ?? "";
+  const res = await fetch("/api/admin/exeat/" + id, { method: "PATCH", headers: headers(), body: JSON.stringify({ status, note }) });
+  if (res.ok) load(); else if (res.status === 401) window.location.href = "/"; else alert("Update failed.");
+}
+
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>
