@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login | Trinity University Exeat System</title>
+<link rel="stylesheet" href="HomeExeatt.css">
+<style>
+  .container { width: min(100%, 460px); }
+  .tabs { display: flex; margin-top: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--green); }
+  .tabs button { margin: 0; border-radius: 0; background: rgba(255,255,255,.9); color: var(--green); min-height: 46px; font-size: 15px; }
+  .tabs button.active { background: var(--green); color: #fff; }
+  .tabs button:not(.active):hover { background: #e3eee7; }
+  .error { display: none; margin-top: 16px; padding: 10px 12px; border-radius: 7px; background: #fde8e8; color: #9b1c1c; font-size: 14px; }
+  .pw { position: relative; }
+  .pw input { padding-right: 70px; }
+  .pw .toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: auto; min-height: 0; margin: 0; padding: 6px 10px; font-size: 12px; background: transparent; color: var(--green); }
+  .pw .toggle:hover { background: #e3eee7; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>TRINITY UNIVERSITY</h1>
+    <p>Student Affairs &amp; Hall Administration</p>
+    <h2 id="title">STUDENT LOGIN</h2>
+  </header>
+
+  <div class="tabs">
+    <button type="button" id="tab-student" class="active" onclick="setRole('student')">Student</button>
+    <button type="button" id="tab-admin" onclick="setRole('admin')">Admin</button>
+  </div>
+
+  <form id="loginForm" onsubmit="return doLogin(event)">
+    <label for="username" id="userLabel">Student Name</label>
+    <input type="text" id="username" placeholder="Enter your full name" autocomplete="username" required>
+
+    <label for="password" id="passLabel">Matric Number (Password)</label>
+    <div class="pw">
+      <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+      <button type="button" class="toggle" onclick="togglePw(this)">Show</button>
+    </div>
+
+    <div class="error" id="error"></div>
+    <button type="submit" id="loginBtn">Log In as Student</button>
+  </form>
+
+  <footer><p>&copy; 2026 Trinity University. All Rights Reserved.</p></footer>
+</div>
+
+<script>
+let role = "student";
+
+function setRole(r) {
+  role = r;
+  const admin = r === "admin";
+  document.getElementById("tab-student").classList.toggle("active", !admin);
+  document.getElementById("tab-admin").classList.toggle("active", admin);
+  document.getElementById("title").textContent = admin ? "ADMIN LOGIN" : "STUDENT LOGIN";
+  document.getElementById("userLabel").textContent = admin ? "Admin Username" : "Student Name";
+  document.getElementById("passLabel").textContent = admin ? "Password" : "Matric Number (Password)";
+  document.getElementById("username").placeholder = admin ? "Enter admin username" : "Enter your full name";
+  document.getElementById("loginBtn").textContent = admin ? "Log In as Admin" : "Log In as Student";
+  document.getElementById("error").style.display = "none";
+  document.getElementById("loginForm").reset();
+  document.getElementById("password").type = "password";
+  document.querySelector(".pw .toggle").textContent = "Show";
+}
+
+function togglePw(btn) {
+  const p = document.getElementById("password");
+  p.type = p.type === "password" ? "text" : "password";
+  btn.textContent = p.type === "password" ? "Show" : "Hide";
+}
+
+async function doLogin(e) {
+  e.preventDefault();
+  const err = document.getElementById("error");
+  const btn = document.getElementById("loginBtn");
+  err.style.display = "none";
+  btn.disabled = true;
+  const label = btn.textContent;
