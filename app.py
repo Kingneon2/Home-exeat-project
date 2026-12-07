@@ -43,8 +43,8 @@ WARDEN_EMAIL = os.environ.get("WARDEN_EMAIL", "danielhall@trinityuniversity.edu.
 # Login accounts (change here, or override in .env)
 ADMIN_USER = os.environ.get("ADMIN_USER", "admin")
 ADMIN_PASS = os.environ.get("ADMIN_PASS", "admin")
-STUDENT_NAME = os.environ.get("STUDENT_NAME", "Mmakam David")
-STUDENT_PASS = os.environ.get("STUDENT_PASS", "2501110046")
+STUDENT_NAME = os.environ.get("STUDENT_NAME", "Student")
+STUDENT_PASS = os.environ.get("STUDENT_PASS", "123456")
 STUDENT_MATRIC = os.environ.get("STUDENT_MATRIC", "2501110046")
 
 EXEAT_TYPES = {"Home Exeat", "Day Exeat"}
@@ -284,9 +284,7 @@ def submit_exeat():
     if denied:
         return denied
     data = request.get_json(silent=True) or {}
-    # identity always comes from the login, never from the form
-    data["name"] = session["name"]
-    data["matric"] = session["matric"]
+    # name and matric come from the form (student can edit them)
     clean, errors = validate(data)
     if errors:
         return jsonify(error="Validation failed", fields=errors), 400
@@ -338,11 +336,11 @@ def submit_exeat():
 
 @app.get("/api/exeat/status")
 def check_status():
-    """The logged-in student's own applications (non-sensitive fields only)."""
+    """Applications for the given matric (defaults to the logged-in student's)."""
     denied = require_student()
     if denied:
         return denied
-    matric = session["matric"]
+    matric = (request.args.get("matric") or session["matric"]).strip().upper()
     rows = get_db().execute(
         """SELECT id, exeat_type, purpose, exit_date, return_date, status, warden_note, created_at
            FROM applications WHERE matric = ? ORDER BY id DESC""",
